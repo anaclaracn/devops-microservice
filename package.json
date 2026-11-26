@@ -1,0 +1,26 @@
+{
+  "name": "devops-microservice",
+  "version": "1.0.0",
+  "description": "Microsserviço de exemplo para o Trabalho Final de DevOps (CI/CD + Kubernetes + Nomad)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "jest --coverage"
+  },
+  "keywords": [
+    "devops",
+    "microservice",
+    "ci-cd",
+    "kubernetes",
+    "nomad"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  }
+}

@@ -1,0 +1,46 @@
+# ============================================================
+# Deployment do microsserviço (ESBOÇO — Pessoa 2)
+# Renomeie para "deployment.yaml" e ajuste os TODOs.
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-microservice
+  labels:
+    app: devops-microservice
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: devops-microservice
+  template:
+    metadata:
+      labels:
+        app: devops-microservice
+    spec:
+      containers:
+        - name: devops-microservice
+          # TODO: substituir pelo caminho real da imagem no GHCR.
+          image: ghcr.io/SEU_USUARIO/devops-microservice:latest
+          ports:
+            - containerPort: 3000
+          # Probes usando o endpoint /health já implementado na aplicação.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi

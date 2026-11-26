@@ -1,0 +1,21 @@
+# ============================================================
+# Service do microsserviço (ESBOÇO — Pessoa 2)
+# Renomeie para "service.yaml" e ajuste se necessário.
+# ============================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: devops-microservice
+  labels:
+    app: devops-microservice
+spec:
+  # LoadBalancer funciona direto no Docker Desktop.
+  # Para Kind/Minikube, troque por "type: NodePort".
+  type: LoadBalancer
+  selector:
+    app: devops-microservice
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+      protocol: TCP
