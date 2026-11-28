@@ -75,22 +75,116 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
   # ============================================================
-  # ETAPA 3 — DEPLOY (Pessoa 2 — dupla)
+  # ETAPA 3 — DEPLOY (Pessoa 2)
   #
-  # A implementar pela companheira. Sugestão de passos:
-  #   1. Subir um cluster Kubernetes efêmero com Kind:
-  #        uses: helm/kind-action@v1
-  #   2. Aplicar os manifestos em k8s/:
-  #        kubectl apply -f k8s/
-  #   3. Instalar o Nomad e rodar o job:
-  #        uses: hashicorp/setup-nomad@v2
-  #        nomad agent -dev &
-  #        nomad run nomad/app.nomad
+  # Faz o deploy da imagem recém-publicada (tag sha-<commit>) em:
+  #   - um cluster Kubernetes efêmero (Kind)
+  #   - um agente Nomad em modo dev
+  # e valida o endpoint /health em ambos.
+  # Roda apenas em push na main (não em pull requests).
   # ============================================================
   deploy:
     name: Deploy (Kubernetes + Nomad)
     needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - name: TODO — implementar deploy
-        run: echo "Etapa de deploy a ser implementada pela Pessoa 2 (dupla)"
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Definir tag da imagem (sha-<7 chars>, igual ao docker/metadata-action type=sha)
+        id: vars
+        run: |
+          IMAGE_TAG="sha-${GITHUB_SHA::7}"
+          IMAGE="${REGISTRY}/${IMAGE_NAME,,}:${IMAGE_TAG}"
+          echo "tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "Imagem do deploy: ${IMAGE}"
+
+      # Baixa a imagem no runner. Assim o deploy funciona mesmo que o pacote
+      # no GHCR seja privado: a imagem é carregada no Kind e usada localmente pelo Nomad.
+      - name: Login no GHCR e pull da imagem
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login "${REGISTRY}" -u "${{ github.actor }}" --password-stdin
+          docker pull "${{ steps.vars.outputs.image }}"
+
+      # ---------------------- Kubernetes ----------------------
+      - name: Criar cluster Kubernetes (Kind)
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: devops
+
+      - name: Carregar a imagem no Kind
+        run: kind load docker-image "${{ steps.vars.outputs.image }}" --name devops
+
+      - name: Aplicar manifestos Kubernetes
+        run: |
+          kubectl apply -f k8s/
+          kubectl set image deployment/devops-microservice \
+            devops-microservice="${{ steps.vars.outputs.image }}"
+          kubectl rollout status deployment/devops-microservice --timeout=180s
+          kubectl get pods,svc -l app=devops-microservice -o wide
+
+      - name: Testar /health no Kubernetes
+        run: |
+          kubectl port-forward svc/devops-microservice 8080:80 > /tmp/port-forward.log 2>&1 &
+          PF_PID=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health; then
+              echo; echo "Kubernetes OK"
+              kill "$PF_PID"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Falha no health check do Kubernetes"
+          cat /tmp/port-forward.log
+          kubectl describe deployment/devops-microservice
+          kubectl logs -l app=devops-microservice --tail=50
+          kill "$PF_PID" || true
+          exit 1
+
+      # ------------------------ Nomad -------------------------
+      - name: Instalar Nomad
+        uses: hashicorp/setup-nomad@v1.0.0
+        with:
+          version: "1.9.7"
+
+      - name: Subir agente Nomad (modo dev)
+        run: |
+          sudo nohup "$(command -v nomad)" agent -dev -bind=127.0.0.1 > /tmp/nomad.log 2>&1 &
+          for i in $(seq 1 30); do
+            if nomad node status 2>/dev/null | grep -q ready; then
+              nomad node status
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Agente Nomad não ficou pronto"
+          cat /tmp/nomad.log
+          exit 1
+
+      - name: Rodar o job Nomad
+        run: |
+          nomad job validate -var="image_tag=${{ steps.vars.outputs.tag }}" nomad/app.nomad
+          nomad job run -var="image_tag=${{ steps.vars.outputs.tag }}" nomad/app.nomad
+          nomad job status devops-microservice
+
+      - name: Testar /health no Nomad
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/health; then
+              echo; echo "Nomad OK"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Falha no health check do Nomad"
+          nomad job status devops-microservice
+          ALLOC_ID=$(nomad job allocs -t '{{range .}}{{.ID}}{{end}}' devops-microservice | head -c 36)
+          [ -n "$ALLOC_ID" ] && nomad alloc status "$ALLOC_ID" && nomad alloc logs -stderr "$ALLOC_ID" || true
+          cat /tmp/nomad.log
+          exit 1

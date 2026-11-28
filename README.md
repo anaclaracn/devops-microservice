@@ -16,7 +16,7 @@ Demonstra um fluxo completo de **CI/CD** (teste → build → deploy) com entreg
                                              │ imagem no GHCR
                               ┌──────────────▼──────────────┐
                               │  Kubernetes  │     Nomad     │
-                              │  (deploy.yaml + service)     │
+                              │  (deployment.yaml + service) │
                               │  (job app.nomad)             │
                               └──────────────┬──────────────┘
                                              │
@@ -80,15 +80,41 @@ O pipeline está em [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
 |---|---|---|
 | **Teste** | `test` | `npm ci` + `npm test` (Jest + supertest) |
 | **Build** | `build` | Build da imagem e push para o **GHCR** (`ghcr.io/<owner>/devops-microservice`) |
-| **Deploy** | `deploy` | Aplica manifestos K8s e job Nomad (implementado pela Pessoa 2) |
+| **Deploy** | `deploy` | Sobe um cluster Kind e um agente Nomad (modo dev), faz o deploy da imagem `sha-<commit>` e valida `/health` em ambos. Roda só em `push` na `main` |
 
 ## Deploy (Kubernetes e Nomad)
 
 - Manifestos Kubernetes: pasta [`k8s/`](k8s/) (ver [`k8s/README.md`](k8s/README.md)).
 - Job do Nomad: pasta [`nomad/`](nomad/) (ver [`nomad/README.md`](nomad/README.md)).
 
-> **Observação:** os arquivos `.example` nessas pastas são **esboços** da estrutura. A
-> implementação final dos manifestos K8s e do job Nomad é responsabilidade da **Pessoa 2** da dupla.
+### Como acessar a aplicação no Kubernetes
+
+```bash
+kubectl apply -f k8s/
+kubectl rollout status deployment/devops-microservice
+
+# Ver o Service e a NodePort atribuída (ex.: 80:3xxxx/TCP)
+kubectl get svc devops-microservice
+
+# Forma mais simples: port-forward para localhost:8080
+kubectl port-forward svc/devops-microservice 8080:80
+curl http://localhost:8080/health
+```
+
+Com `NodePort`, também é possível acessar via `http://<IP-do-nó>:<NodePort>`
+(no Docker Desktop, `http://localhost:<NodePort>`).
+
+### Como acessar a aplicação no Nomad
+
+```bash
+nomad agent -dev                       # em outro terminal
+nomad job run nomad/app.nomad          # usa a tag "main" por padrão
+nomad job run -var="image_tag=sha-abc1234" nomad/app.nomad   # tag específica
+curl http://localhost:3000/health
+```
+
+> A imagem fica em `ghcr.io/anaclaracn/devops-microservice`. Para rodar fora do CI, o pacote
+> precisa estar **público** no GHCR (ou o cluster precisa de credenciais de acesso).
 
 ## Estrutura do repositório
 
@@ -101,8 +127,11 @@ O pipeline está em [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
 │   └── routes/products.js        # Rotas de /api/products
 ├── test/app.test.js              # Testes (Jest + supertest)
 ├── Dockerfile                    # Build multi-stage
-├── k8s/                          # Manifestos Kubernetes (Pessoa 2)
-├── nomad/                        # Job Nomad (Pessoa 2)
+├── k8s/
+│   ├── deployment.yaml           # Deployment (2 réplicas, probes, recursos)
+│   └── service.yaml              # Service NodePort (80 → 3000)
+├── nomad/
+│   └── app.nomad                 # Job Nomad (driver docker)
 ├── package.json
 └── README.md
 ```
@@ -120,5 +149,6 @@ O pipeline está em [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
 ## Critérios atendidos
 
 - ✅ **Microsserviço e repositório**: backend funcionando, código organizado e README com instruções.
-- ✅ **CI/CD**: etapas de teste e build implementadas; deploy esboçado para a dupla completar.
-- 🔲 **Manifestos Kubernetes** e **Nomad**: estrutura pronta, a finalizar pela Pessoa 2.
+- ✅ **CI/CD**: etapas de teste, build e deploy implementadas.
+- ✅ **Manifestos Kubernetes**: Deployment com probes, recursos e `securityContext`, e Service NodePort.
+- ✅ **Nomad**: job com driver docker, porta, recursos e health check em `/health`.
