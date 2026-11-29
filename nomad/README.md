@@ -1,44 +1,50 @@
-# Nomad — Job (responsabilidade da Pessoa 2)
+# Nomad — Job
 
-> Esta pasta contém a **estrutura pronta** para você implementar o job do Nomad.
-> Renomeie `app.example.nomad` para `app.nomad` e ajuste os valores marcados com `TODO`.
+Job do Nomad para fazer o deploy do microsserviço.
 
-## O que você precisa entregar (10 pts)
+## Entregáveis
 
-Um job do Nomad **corretamente configurado** para fazer o deploy da aplicação:
+- [x] `app.nomad`: job com `driver = "docker"`, porta estática, recursos, imagem parametrizável e health check HTTP em `/health`.
 
-- [ ] `app.nomad` — job com `driver = "docker"`, rede/porta, recursos e a imagem correta.
-
-## Informações úteis (já alinhadas no desenho)
+## Informações
 
 | Item | Valor |
 |---|---|
 | Nome do job | `devops-microservice` |
 | Driver | `docker` |
-| Porta do container | `3000` |
-| Health check | `GET /health` |
-| Imagem | `ghcr.io/SEU_USUARIO/devops-microservice` (ajustar no `TODO`) |
+| Porta | `3000` (estática) |
+| Health check | `GET /health` (service discovery nativo do Nomad, `provider = "nomad"`, sem Consul) |
+| Imagem | `ghcr.io/anaclaracn/devops-microservice:${var.image_tag}` (padrão: `main`) |
 
-## Como validar localmente (modo dev)
+## Como fazer o deploy localmente (modo dev)
 
-1. Suba o agente em modo dev:
+1. Suba o agente em modo dev (precisa do Docker rodando):
    ```bash
-   nomad agent -dev
+   sudo nomad agent -dev
    ```
 2. Em outro terminal, rode o job:
    ```bash
-   nomad run nomad/app.nomad
+   nomad job run nomad/app.nomad
+   # ou com uma tag específica (como o CI faz):
+   nomad job run -var="image_tag=sha-abc1234" nomad/app.nomad
    ```
 3. Acompanhe o status:
    ```bash
-   nomad status devops-microservice
+   nomad job status devops-microservice
    nomad alloc status <allocation-id>
    ```
-4. Acesse a aplicação na porta configurada (ex.: `http://localhost:3000`).
 
-## Dicas
+> O pacote precisa estar **público** no GHCR para o Nomad conseguir puxar a imagem, a menos que ela
+> já exista no Docker local (é o que o CI faz).
 
-- Declare a porta no bloco `network` e a referencie no `config.ports`.
-- Use um bloco `service` com um check HTTP em `/health` — demonstra integração com o service
-  discovery do Nomad/Consul.
-- Defina `resources` (cpu/memory) explícitos para mostrar boas práticas.
+## Como acessar a aplicação
+
+```bash
+curl http://localhost:3000/health
+```
+
+## Remover
+
+```bash
+nomad job stop -purge devops-microservice
+```

@@ -1,7 +1,13 @@
 # ============================================================
-# Job do Nomad (ESBOÇO — Pessoa 2)
-# Renomeie para "app.nomad" e ajuste os TODOs.
+# Job do Nomad do microsserviço devops-microservice
+# Uso: nomad run [-var="image_tag=sha-abc1234"] nomad/app.nomad
 # ============================================================
+variable "image_tag" {
+  description = "Tag da imagem no GHCR (ex.: main ou sha-abc1234)"
+  type        = string
+  default     = "main"
+}
+
 job "devops-microservice" {
   datacenters = ["dc1"]
   type        = "service"
@@ -16,8 +22,9 @@ job "devops-microservice" {
     }
 
     service {
-      name = "devops-microservice"
-      port = "http"
+      name     = "devops-microservice"
+      port     = "http"
+      provider = "nomad"
 
       check {
         type     = "http"
@@ -31,8 +38,7 @@ job "devops-microservice" {
       driver = "docker"
 
       config {
-        # TODO: substituir pelo caminho real da imagem no GHCR.
-        image = "ghcr.io/SEU_USUARIO/devops-microservice:latest"
+        image = "ghcr.io/anaclaracn/devops-microservice:${var.image_tag}"
         ports = ["http"]
       }
 

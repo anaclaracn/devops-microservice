@@ -1,6 +1,5 @@
 # ============================================================
-# Service do microsserviço (ESBOÇO — Pessoa 2)
-# Renomeie para "service.yaml" e ajuste se necessário.
+# Service do microsserviço devops-microservice
 # ============================================================
 apiVersion: v1
 kind: Service
@@ -9,9 +8,10 @@ metadata:
   labels:
     app: devops-microservice
 spec:
-  # LoadBalancer funciona direto no Docker Desktop.
-  # Para Kind/Minikube, troque por "type: NodePort".
-  type: LoadBalancer
+  # NodePort expõe o serviço numa porta alta (30000-32767) de cada nó.
+  # Funciona em Kind, Minikube e Docker Desktop. Para acesso simples,
+  # use "kubectl port-forward svc/devops-microservice 8080:80".
+  type: NodePort
   selector:
     app: devops-microservice
   ports:

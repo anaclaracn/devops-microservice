@@ -1,6 +1,6 @@
 # ============================================================
-# Deployment do microsserviço (ESBOÇO — Pessoa 2)
-# Renomeie para "deployment.yaml" e ajuste os TODOs.
+# Deployment do microsserviço devops-microservice
+# No CI, a imagem é trocada pela tag sha-<commit> via "kubectl set image".
 # ============================================================
 apiVersion: apps/v1
 kind: Deployment
@@ -18,13 +18,18 @@ spec:
       labels:
         app: devops-microservice
     spec:
+      # A imagem já roda como o usuário "node" (UID 1000); aqui garantimos isso no cluster.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
       containers:
         - name: devops-microservice
-          # TODO: substituir pelo caminho real da imagem no GHCR.
-          image: ghcr.io/SEU_USUARIO/devops-microservice:latest
+          image: ghcr.io/anaclaracn/devops-microservice:main
           ports:
             - containerPort: 3000
-          # Probes usando o endpoint /health já implementado na aplicação.
+          securityContext:
+            allowPrivilegeEscalation: false
+          # Probes usando o endpoint /health da aplicação.
           readinessProbe:
             httpGet:
               path: /health
