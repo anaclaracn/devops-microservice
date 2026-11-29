@@ -1,6 +1,5 @@
 # ============================================================
 # Deployment do microsserviço devops-microservice
-# No CI, a imagem é trocada pela tag sha-<commit> via "kubectl set image".
 # ============================================================
 apiVersion: apps/v1
 kind: Deployment
