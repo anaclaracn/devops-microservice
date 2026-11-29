@@ -136,16 +136,6 @@ curl http://localhost:3000/health
 └── README.md
 ```
 
-## Divisão de tarefas da dupla
-
-| Responsabilidade | Pessoa |
-|---|---|
-| Microsserviço + Dockerfile + README | Pessoa 1 |
-| Pipeline CI/CD — etapas de **teste** e **build** | Pessoa 1 |
-| Pipeline CI/CD — etapa de **deploy** | Pessoa 2 |
-| Manifestos Kubernetes | Pessoa 2 |
-| Job Nomad | Pessoa 2 |
-
 ## Critérios atendidos
 
 - ✅ **Microsserviço e repositório**: backend funcionando, código organizado e README com instruções.
