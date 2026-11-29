@@ -8,9 +8,6 @@ metadata:
   labels:
     app: devops-microservice
 spec:
-  # NodePort expõe o serviço numa porta alta (30000-32767) de cada nó.
-  # Funciona em Kind, Minikube e Docker Desktop. Para acesso simples,
-  # use "kubectl port-forward svc/devops-microservice 8080:80".
   type: NodePort
   selector:
     app: devops-microservice

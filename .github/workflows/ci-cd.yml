@@ -12,7 +12,7 @@ env:
 
 jobs:
   # ============================================================
-  # ETAPA 1 — TESTE (Pessoa 1)
+  # ETAPA 1 — TESTE 
   # ============================================================
   test:
     name: Test
@@ -34,7 +34,7 @@ jobs:
         run: npm test
 
   # ============================================================
-  # ETAPA 2 — BUILD (Pessoa 1)
+  # ETAPA 2 — BUILD 
   # ============================================================
   build:
     name: Build e Push
@@ -75,13 +75,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
   # ============================================================
-  # ETAPA 3 — DEPLOY (Pessoa 2)
-  #
-  # Faz o deploy da imagem recém-publicada (tag sha-<commit>) em:
-  #   - um cluster Kubernetes efêmero (Kind)
-  #   - um agente Nomad em modo dev
-  # e valida o endpoint /health em ambos.
-  # Roda apenas em push na main (não em pull requests).
+  # ETAPA 3 — DEPLOY 
   # ============================================================
   deploy:
     name: Deploy (Kubernetes + Nomad)
