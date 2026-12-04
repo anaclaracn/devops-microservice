@@ -9,7 +9,7 @@ describe('GET /health', () => {
     expect(res.body.status).toBe('ok');
   });
 });
-
+ 
 describe('API de produtos', () => {
   it('deve listar os produtos', async () => {
     const res = await request(app).get('/api/products');

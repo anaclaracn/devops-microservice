@@ -23,7 +23,7 @@ spec:
         runAsUser: 1000
       containers:
         - name: devops-microservice
-          image: ghcr.io/anaclaracn/devops-microservice:main
+          image: ghcr.io/anaclaracn/devops-microservice:main 
           ports:
             - containerPort: 3000
           securityContext:
